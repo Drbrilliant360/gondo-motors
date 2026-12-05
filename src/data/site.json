@@ -20,6 +20,7 @@
   ],
   "social": [
     { "label": "Facebook", "icon": "fa-facebook-f", "href": "https://www.facebook.com/share/19mY9v1c4K/" },
+    { "label": "Instagram", "icon": "fa-instagram", "href": "https://www.instagram.com/gondo_motors_limited" },
     { "label": "TikTok", "icon": "fa-tiktok", "href": "https://www.tiktok.com/@gondo_motors_limited" }
   ]
 }
