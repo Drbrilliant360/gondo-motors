@@ -29,6 +29,7 @@ export function contactPage({ site }) {
       ${site.offices.map((o) => `<div class="info-card"><i class="fa-solid fa-location-dot"></i><div><b>${esc(o.label)}</b><span>${esc(o.address)}</span></div></div>`)}
       <div class="info-card"><i class="fa-solid fa-phone"></i><div><b>Phone</b><span><a href="tel:${site.phoneHref}">${site.phone}</a></span></div></div>
       <div class="info-card"><i class="fa-solid fa-envelope"></i><div><b>Email</b><span><a href="mailto:${site.email}">${site.email}</a></span></div></div>
+      ${site.social.map((s) => `<div class="info-card"><i class="fa-brands ${s.icon}"></i><div><b>${esc(s.label)}</b><span><a href="${esc(s.href)}" target="_blank" rel="noopener">Follow us on ${esc(s.label)}</a></span></div></div>`)}
     </div>
     <h3 style="margin:32px 0 4px">Sales team</h3>
     <div class="team">${site.salesTeam.map((p) => `<div class="person"><span class="avatar">${p.name[0]}</span><div><b>${esc(p.name)}</b><a href="tel:${p.phone.replace(/\s/g, '')}">${p.phone}</a><a href="mailto:${p.email}">${p.email}</a></div></div>`)}</div>

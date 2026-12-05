@@ -19,9 +19,7 @@
     { "name": "Alice T.", "phone": "+255 644 444 444", "email": "alice@gondomotors.com" }
   ],
   "social": [
-    { "label": "Facebook", "icon": "fa-facebook-f", "href": "#" },
-    { "label": "Instagram", "icon": "fa-instagram", "href": "#" },
-    { "label": "Twitter", "icon": "fa-x-twitter", "href": "#" },
-    { "label": "YouTube", "icon": "fa-youtube", "href": "#" }
+    { "label": "Facebook", "icon": "fa-facebook-f", "href": "https://www.facebook.com/share/19mY9v1c4K/" },
+    { "label": "TikTok", "icon": "fa-tiktok", "href": "https://www.tiktok.com/@gondo_motors_limited" }
   ]
 }

@@ -1,4 +1,4 @@
-import { html } from '../lib.mjs';
+import { esc, html } from '../lib.mjs';
 
 export function footer({ site, root }) {
   return html`
@@ -8,7 +8,7 @@ export function footer({ site, root }) {
       <div>
         <a class="logo" href="${root}index.html"><span class="logo-mark"><i class="fa-solid fa-car-side"></i></span>GONDO<span style="color:var(--accent)">MOTORS</span></a>
         <p>Your trusted partner for export and local car business — consultation, sourcing, selection and shipping, handled safely and professionally.</p>
-        <div class="social">${site.social.map((s) => `<a href="${s.href}" aria-label="${s.label}"><i class="fa-brands ${s.icon}"></i></a>`)}</div>
+        <div class="social">${site.social.map((s) => `<a href="${esc(s.href)}" target="_blank" rel="noopener" aria-label="${esc(site.name)} on ${esc(s.label)}" title="${esc(s.label)}"><i class="fa-brands ${s.icon}"></i></a>`)}</div>
       </div>
       <div>
         <h4>Buy</h4>
