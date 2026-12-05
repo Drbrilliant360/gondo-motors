@@ -52,7 +52,10 @@ export function panelShell({ role, active, title, user, counts = {}, csrf = '', 
 <title>${esc(title)} | ${admin ? 'Admin' : 'My account'} — Gondo Motors</title>
 <meta name="theme-color" content="#1a1a2e">
 <script src="/assets/js/theme.js"></script>
-<link rel="icon" href="/assets/img/brand/favicon.ico">
+<link rel="icon" href="/assets/img/brand/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="/assets/img/brand/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/brand/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/img/brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">
@@ -63,7 +66,7 @@ export function panelShell({ role, active, title, user, counts = {}, csrf = '', 
 <body class="gm-panel" data-root="/" data-role="${admin ? 'admin' : 'user'}">
 <a class="sr-only" href="#main">Skip to content</a>
 <aside class="side" id="side" aria-label="${admin ? 'Admin' : 'Account'} navigation">
-  <div class="side-brand"><a class="logo" href="/" aria-label="Gondo Motors home"><span class="logo-mark"><i class="fa-solid fa-car-side"></i></span>GONDO<span>MOTORS</span></a></div>
+  <div class="side-brand"><a class="logo" href="/" aria-label="Gondo Motors home"><img class="logo-img" src="/assets/img/brand/logo.svg" alt="" width="44" height="44">GONDO<span>MOTORS</span></a></div>
   <nav class="side-nav">${nav}</nav>
   <div class="side-foot">
     <a href="/"><i class="fa-solid fa-arrow-up-right-from-square"></i>View website</a>

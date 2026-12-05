@@ -88,6 +88,8 @@ p { margin: 0; }
 /* ---------- Header ---------- */
 .logo { white-space: nowrap; }
 .logo { font-family: var(--font-head); font-weight: 700; font-size: 1.35rem; letter-spacing: -.02em; display: flex; align-items: center; gap: 10px; }
+.logo-img { width: 44px; height: 44px; flex: none; display: block; }
+.footer .logo-img { width: 56px; height: 56px; }
 .logo-mark { width: 34px; height: 34px; border-radius: 10px; background: var(--navy); color: var(--on-navy); display: grid; place-items: center; font-size: .95rem; }
 .logo span { color: var(--accent); }
 
@@ -531,6 +533,7 @@ dialog.dlg[open] { animation: toast-in .25s cubic-bezier(.2, .9, .3, 1.15); }
 @media (max-width: 400px) {
   .logo { font-size: 1.1rem; gap: 8px; }
   .logo-mark { width: 30px; height: 30px; font-size: .85rem; }
+  .logo-img { width: 38px; height: 38px; }
   .container { padding: 0 16px; }
 }
 .form-card h1 { font-size: 1.3rem; }

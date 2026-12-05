@@ -22,7 +22,10 @@ ${noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" hr
 <meta property="og:image" content="${ogImage && /^https?:/.test(ogImage) ? ogImage : `${site.url}/${ogImage || 'assets/img/hero/hero-1.jpg'}`}">
 <meta name="theme-color" content="#1a1a2e">
 <script src="${root}assets/js/theme.js"></script>
-<link rel="icon" href="${root}assets/img/brand/favicon.ico">
+<link rel="icon" href="${root}assets/img/brand/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="${root}assets/img/brand/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="${root}assets/img/brand/favicon-32.png">
+<link rel="apple-touch-icon" href="${root}assets/img/brand/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap" rel="stylesheet">

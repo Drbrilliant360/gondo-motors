@@ -6,7 +6,7 @@ export function footer({ site, root }) {
   <div class="container">
     <div class="footer-grid">
       <div>
-        <a class="logo" href="${root}index.html"><span class="logo-mark"><i class="fa-solid fa-car-side"></i></span>GONDO<span style="color:var(--accent)">MOTORS</span></a>
+        <a class="logo" href="${root}index.html"><img class="logo-img" src="${root}assets/img/brand/logo.svg" alt="" width="44" height="44">GONDO<span style="color:var(--accent)">MOTORS</span></a>
         <p>Your trusted partner for export and local car business — consultation, sourcing, selection and shipping, handled safely and professionally.</p>
         <div class="social">${site.social.map((s) => `<a href="${esc(s.href)}" target="_blank" rel="noopener" aria-label="${esc(site.name)} on ${esc(s.label)}" title="${esc(s.label)}"><i class="fa-brands ${s.icon}"></i></a>`)}</div>
       </div>

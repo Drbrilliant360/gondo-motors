@@ -24,7 +24,7 @@ export function header({ site, root, page }) {
 </div>
 <header class="header" data-header>
   <div class="header-bar">
-    <a class="logo" href="${root}index.html" aria-label="${site.name} home"><span class="logo-mark"><i class="fa-solid fa-car-side"></i></span>GONDO<span>MOTORS</span></a>
+    <a class="logo" href="${root}index.html" aria-label="${site.name} home"><img class="logo-img" src="${root}assets/img/brand/logo.svg" alt="" width="44" height="44">GONDO<span>MOTORS</span></a>
     <nav class="nav" id="nav" aria-label="Main">
       ${NAV.map(([key, href, label]) => `<a href="${root}${href}"${page === key ? ' class="active" aria-current="page"' : ''}>${label}</a>`)}
       <div class="nav-extra">
