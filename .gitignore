@@ -1,4 +1,11 @@
 dist/
+gondo-motors-site.zip
 node_modules/
 .DS_Store
 *.log
+.env
+.env.*
+!.env.example
+.pgdata/
+public/
+.vercel/
