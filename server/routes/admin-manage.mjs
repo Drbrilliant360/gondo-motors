@@ -10,11 +10,11 @@ import { dashboardPage, enquiriesPage, usersPage, userPage, contentPage, setting
 
 export const adminManage = Router();
 const PAGE_SIZE = 25;
-const EMAIL = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/, PHONE = /^[+0-9 ()\-]{7,20}$/;
+const EMAIL = /^[^\s@<>"'`]{1,64}@[^\s@<>"'`]+\.[^\s@<>"'`]{2,}$/, PHONE = /^[+0-9 ()\-]{7,20}$/;
 const ENQUIRY_STATUS = ['new', 'contacted', 'quoted', 'closed'];
 const idParam = (req) => (/^\d{1,12}$/.test(req.params.id) ? Number(req.params.id) : null);
 const like = (s) => `%${s.replace(/[%_\\]/g, '\\$&')}%`;
-const pageOf = (req) => Math.max(1, parseInt(req.query.page, 10) || 1);
+const pageOf = (req) => Math.min(100000, Math.max(1, parseInt(req.query.page, 10) || 1));
 const paging = (page, total) => ({ page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)), total, size: PAGE_SIZE });
 const setSetting = (db, key, value, userId) => db.query('INSERT INTO settings (key, value, updated_by, updated_at) VALUES ($1, $2, $3, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now()', [key, JSON.stringify(value), userId]);
 
@@ -132,12 +132,15 @@ adminManage.post('/api/admin/users/:id/active', async (req, res) => {
     const u = (await db.query('SELECT id, name, role, is_active FROM users WHERE id = $1 FOR UPDATE', [id])).rows[0];
     if (!u) return null;
     const next = !u.is_active;
+    // Lock the admin rows so two admins deactivating each other at the same moment cannot leave nobody able to log in.
+    if (!next && u.role === 'admin' && (await db.query("SELECT id FROM users WHERE role = 'admin' AND is_active AND id <> $1 FOR UPDATE", [id])).rows.length === 0) return { last: true };
     await db.query('UPDATE users SET is_active = $2, updated_at = now() WHERE id = $1', [id, next]);
     if (!next) await db.query(`DELETE FROM "session" WHERE (sess ->> 'userId')::bigint = $1`, [id]); // signed out everywhere immediately
     await logActivity(db, req, next ? 'user.activated' : 'user.deactivated', 'user', id, `${next ? 'Activated' : 'Deactivated'} ${u.role} account ${u.name}`);
     return { name: u.name, next };
   });
   if (!out) return res.status(404).json({ error: 'User not found.' });
+  if (out.last) return res.status(409).json({ error: 'This is the last active admin account, so it cannot be deactivated.' });
   res.json({ message: `${out.name} ${out.next ? 'can log in again' : 'has been deactivated and signed out'}.` });
 });
 
@@ -166,7 +169,7 @@ adminManage.put('/api/admin/content/contact', saveContent('content.contact', 'co
   return { fields, value: {
     phone, email,
     offices: rowsFrom(b, 4, (n) => { const address = str(b[`office_address_${n}`], 200); return address ? { label: str(b[`office_label_${n}`], 40) || `Office ${n}`, address } : null; }),
-    salesTeam: rowsFrom(b, 8, (n) => { const name = str(b[`team_name_${n}`], 60); return name ? { name, phone: str(b[`team_phone_${n}`], 30), email: str(b[`team_email_${n}`], 254) } : null; }),
+    salesTeam: rowsFrom(b, 8, (n) => { const name = str(b[`team_name_${n}`], 60); if (!name) return null; const tp = str(b[`team_phone_${n}`], 30), te = str(b[`team_email_${n}`], 254).toLowerCase(); if (tp && !PHONE.test(tp)) fields[`team_phone_${n}`] = 'Enter a valid phone number.'; if (te && !EMAIL.test(te)) fields[`team_email_${n}`] = 'Enter a valid email address.'; return { name, phone: tp, email: te }; }),
   } };
 }));
 

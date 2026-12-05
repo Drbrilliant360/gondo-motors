@@ -2,6 +2,7 @@
 // Mounted after requireRole('user') for /account and /api/account. Every query is scoped to req.user.id,
 // so a customer can only ever see or change their own records.
 import { Router } from 'express';
+import bcrypt from 'bcryptjs';
 import rateLimit from 'express-rate-limit';
 import { PgRateStore } from '../rate-store.mjs';
 import { pool, one, many, tx } from '../db.mjs';
@@ -185,6 +186,11 @@ account.put('/api/account/profile', async (req, res) => {
   const email = str(b.email, 254).toLowerCase(); if (!/^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(email)) fields.email = 'Enter a valid email address, like name@example.com.';
   const phone = str(b.phone, 20) || null; if (phone && !/^[+0-9 ()\-]{7,20}$/.test(phone)) fields.phone = 'Enter a valid phone number, like +255 679 400 800.';
   if (Object.keys(fields).length) return res.status(422).json({ error: 'Please fix the highlighted fields.', fields });
+  if (email !== String(req.user.email).toLowerCase()) {
+    // The email is the login name and where reset links go, so changing it needs the password (a stolen session alone is not enough).
+    const row = await one('SELECT password_hash FROM users WHERE id = $1', [req.user.id]);
+    if (typeof b.current !== 'string' || !b.current || !(await bcrypt.compare(b.current, row.password_hash))) return res.status(422).json({ error: 'Enter your current password to change your email.', fields: { current: 'Enter your current password to change your email.' } });
+  }
   if (await one('SELECT 1 FROM users WHERE email = $1 AND id <> $2', [email, req.user.id])) return res.status(409).json({ error: 'That email is used by another account.', fields: { email: 'That email is used by another account.' } });
   await one('UPDATE users SET name = $2, email = $3, phone = $4, updated_at = now() WHERE id = $1 RETURNING id', [req.user.id, name, email, phone]); // WHERE id = the signed-in user: nobody else's profile can be changed
   res.json({ message: 'Profile saved.' });

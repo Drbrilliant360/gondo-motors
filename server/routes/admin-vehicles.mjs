@@ -32,7 +32,7 @@ adminVehicles.get('/admin/vehicles', async (req, res) => {
   else q.missing = '';
   if (!SORTS[q.sort]) { q.sort = ''; q.dir = ''; }
   const order = q.sort ? SORTS[q.sort].split(', ').map((c) => `${c} ${q.dir === 'asc' ? 'ASC' : 'DESC'} NULLS LAST`).join(', ') : 'v.id DESC'; // column names come from the fixed SORTS map, never from the request
-  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const page = Math.min(100000, Math.max(1, parseInt(req.query.page, 10) || 1));
   params.push(PAGE_SIZE, (page - 1) * PAGE_SIZE);
   const rows = await many(
     `SELECT v.*, count(*) OVER() AS total,
@@ -98,6 +98,11 @@ function parseVehicle(body) {
 const COLS = ['make', 'model', 'year', 'body_style', 'model_code', 'mileage_km', 'colour', 'colour_hex', 'price_tzs', 'source', 'auction_house', 'auction_date', 'status', 'featured', 'description'];
 const stockTaken = (db, stockNo, exceptId) => db.query('SELECT 1 FROM vehicles WHERE stock_no = $1 AND id <> $2', [stockNo, exceptId || 0]).then((r) => r.rowCount > 0);
 
+// Vehicles held by an order that is confirmed or further along (not pending, cancelled or delivered).
+const onLiveOrder = async (db, ids) => (await db.query(
+  `SELECT DISTINCT i.vehicle_id FROM order_items i JOIN orders o ON o.id = i.order_id
+   WHERE i.vehicle_id = ANY($1) AND o.status NOT IN ('pending', 'cancelled', 'delivered')`, [ids])).rows.map((r) => r.vehicle_id);
+
 /* ---------- create / update ---------- */
 adminVehicles.post('/api/admin/vehicles', async (req, res) => {
   const { v, fields, ok } = parseVehicle(req.body || {});
@@ -130,6 +135,7 @@ adminVehicles.put('/api/admin/vehicles/:id', async (req, res) => {
     if (!old) return { missing: true };
     const stockNo = v.stock_no || old.stock_no;
     if (stockNo !== old.stock_no && await stockTaken(db, stockNo, id)) return { fields: { stock_no: 'Another vehicle already uses this stock number.' } };
+    if (v.status === 'available' && old.status !== 'available' && (await onLiveOrder(db, [id])).length) return { fields: { status: 'This vehicle is on a confirmed order. Cancel or complete that order before making it available again.' } };
     await db.query(
       `UPDATE vehicles SET stock_no = $2, ${COLS.map((c, i) => `${c} = $${i + 3}`).join(', ')},
               sold_at = CASE WHEN $${COLS.length + 3} = 'sold' THEN COALESCE(sold_at, now()) END, updated_at = now() WHERE id = $1`,
@@ -164,11 +170,13 @@ adminVehicles.post('/api/admin/vehicles/bulk', async (req, res) => {
       for (const d of done) await logActivity(db, req, 'vehicle.deleted', 'vehicle', d.id, `Deleted ${d.make} ${d.model} (stock ${d.stock_no})`);
       return { n: done.length, skipped: busy.length };
     }
+    let skipped = 0;
+    if (status === 'available') { const held = await onLiveOrder(db, ids); skipped = held.length; ids.splice(0, ids.length, ...ids.filter((x) => !held.includes(x))); } // vehicles on a confirmed order stay as they are
     const set = status ? "status = $2, sold_at = CASE WHEN $2 = 'sold' THEN COALESCE(sold_at, now()) END" : 'featured = $2';
     const done = (await db.query(`UPDATE vehicles SET ${set}, updated_at = now() WHERE id = ANY($1) AND deleted_at IS NULL RETURNING id`, [ids, status || action === 'feature'])).rows;
     const what = status ? `Set status to ${VEHICLE_STATUS[status][1]}` : action === 'feature' ? 'Marked as featured' : 'Removed from featured';
     if (done.length) await logActivity(db, req, status ? 'vehicle.status_changed' : 'vehicle.featured_changed', 'vehicle', done.length === 1 ? done[0].id : null, `${what}: ${done.length} vehicle${done.length === 1 ? '' : 's'}`, { ids: done.map((d) => d.id) });
-    return { n: done.length, skipped: 0 };
+    return { n: done.length, skipped };
   });
   invalidateCatalog();
   const noun = (n) => `${n} vehicle${n === 1 ? '' : 's'}`;

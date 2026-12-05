@@ -15,7 +15,7 @@ export function signUpload({ folder, type = 'upload', resourceType = 'image' }) 
 
 // Cloudinary signs its upload response; checking it proves the browser really uploaded this asset to our account.
 export function verifyUpload({ public_id, version, signature }) {
-  if (typeof public_id !== 'string' || !/^[\w\-./]{1,200}$/.test(public_id) || !/^\d{1,15}$/.test(String(version)) || typeof signature !== 'string') return false;
+  if (typeof public_id !== 'string' || !/^[\w\-./]{1,200}$/.test(public_id) || !/^\d{1,15}$/.test(String(version)) || typeof signature !== 'string' || !/^[0-9a-f]{40}$/.test(signature)) return false;
   const expected = sha1(`public_id=${public_id}&version=${version}${secret}`);
   return expected.length === signature.length && crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
 }

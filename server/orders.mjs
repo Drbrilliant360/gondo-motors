@@ -48,5 +48,9 @@ export async function syncVehicleStatus(db, orderId) {
   const target = o.status === 'cancelled' ? 'available' : o.status === 'delivered' || o.payment_status === 'fully_paid' ? 'sold' : 'reserved';
   await db.query(
     `UPDATE vehicles v SET status = $2, sold_at = CASE WHEN $2 = 'sold' THEN COALESCE(v.sold_at, now()) END, updated_at = now()
-     FROM order_items i WHERE i.order_id = $1 AND i.vehicle_id = v.id AND v.status <> $2`, [orderId, target]);
+     FROM order_items i WHERE i.order_id = $1 AND i.vehicle_id = v.id AND v.status <> $2
+       AND NOT ($2 = 'reserved' AND v.status = 'in_transit')  -- a vehicle already marked "in transit" is not pushed back to "reserved"
+       AND NOT ($2 = 'available' AND EXISTS (                 -- never release a vehicle that another live order now holds
+         SELECT 1 FROM order_items i2 JOIN orders o2 ON o2.id = i2.order_id
+         WHERE i2.vehicle_id = v.id AND o2.id <> $1 AND o2.status NOT IN ('pending', 'cancelled')))`, [orderId, target]);
 }

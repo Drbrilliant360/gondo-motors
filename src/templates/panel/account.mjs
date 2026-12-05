@@ -180,6 +180,7 @@ export function profilePage({ user }) {
     ${f('pf-name', 'Full name <span class="req" aria-hidden="true">*</span>', 'name', user.name, 'required minlength="2" maxlength="80" autocomplete="name"')}
     ${f('pf-phone', 'Phone / WhatsApp', 'phone', user.phone, 'type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="+255 679 400 800"', 'Our team uses this number to reach you about your orders.')}
     ${f('pf-email', 'Email (used to log in) <span class="req" aria-hidden="true">*</span>', 'email', user.email, 'type="email" required maxlength="254" autocomplete="email"')}
+    ${f('pf-current', 'Current password', 'current', '', 'type="password" autocomplete="current-password"', 'Only needed when you change your email.')}
   </div><div class="card-foot form-foot"><button class="btn btn-primary" type="submit" data-busy="Saving…">Save details</button></div></form>
   <form class="card col-6" data-api="POST /api/auth/change-password" novalidate><div class="card-head"><h3>Change password</h3></div><div class="card-body stack stack-sm"><div class="form-summary" role="alert" hidden></div>
     ${f('pw-cur', 'Current password <span class="req" aria-hidden="true">*</span>', 'current', '', 'type="password" required autocomplete="current-password"')}

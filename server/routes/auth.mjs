@@ -1,5 +1,6 @@
 // Accounts: signup (customers only), shared login with role redirect, logout, forgot/reset and forced password change.
 import { Router } from 'express';
+import { isIP } from 'node:net';
 import bcrypt from 'bcryptjs';
 import rateLimit from 'express-rate-limit';
 import { one, query, tx } from '../db.mjs';
@@ -10,7 +11,8 @@ import { csrfToken, validate, regenerate, destroy, safeNext, panelFor, newToken,
 export const auth = Router();
 const ROUNDS = 12;
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', ROUNDS); // compared when the email is unknown, so timing doesn't reveal accounts
-const SITE_URL = (process.env.SITE_URL || 'http://localhost:3000').replace(/\/$/, '');
+const SITE_URL = (process.env.SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000')).replace(/\/$/, '');
+if (process.env.NODE_ENV === 'production' && !process.env.SITE_URL) console.warn('SITE_URL is not set: password-reset links will use', SITE_URL);
 
 let limiterNo = 0;
 const limiter = (max, minutes, message, opts = {}) => rateLimit({
@@ -20,6 +22,12 @@ const limiter = (max, minutes, message, opts = {}) => rateLimit({
 const loginLimiter = limiter(10, 15, 'Too many login attempts. Please wait 15 minutes and try again.', { skipSuccessfulRequests: true });
 const signupLimiter = limiter(10, 60, 'Too many sign-up attempts from this connection. Please try again later.');
 const resetLimiter = limiter(5, 60, 'Too many password reset requests. Please try again in an hour.');
+// Guessing the current password from a signed-in (possibly stolen) session is limited per account.
+const changeLimiter = limiter(10, 15, 'Too many attempts. Please wait 15 minutes and try again.', { keyGenerator: (req) => `u${req.user.id}`, skipSuccessfulRequests: true });
+// The session bootstrap creates a session row for a new visitor, so one connection may not hammer it. Kept in memory: no database write per check.
+const sessionLimiter = rateLimit({ windowMs: 60_000, limit: 90, standardHeaders: 'draft-7', legacyHeaders: false, handler: (req, res) => res.status(429).json({ error: 'Too many requests. Please slow down.' }) });
+// Only letters, spaces and simple punctuation from the account name go into an email, so a made-up name cannot carry links or extra lines.
+const mailName = (name) => String(name || '').replace(/[^\p{L}\p{M} .'-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 40) || 'there';
 
 async function signIn(req, user) {
   const cart = req.session.guestCart; // kept across the session change so a guest returns to their order list
@@ -32,11 +40,12 @@ const dropOtherSessions = (db, userId, keepSid) =>
   db.query(`DELETE FROM "session" WHERE (sess ->> 'userId')::bigint = $1 AND sid <> $2`, [userId, keepSid || '']);
 const log = (db, user, action, summary, req) =>
   db.query('INSERT INTO activity_log (actor_id, actor_name, action, entity_type, entity_id, summary, ip) VALUES ($1,$2,$3,$4,$5,$6,$7)',
-    [user.id, user.name, action, 'user', user.id, summary, req.ip || null]);
+    [user.id, user.name, action, 'user', user.id, summary, isIP(req.ip || '') ? req.ip : null]);
 
 // Front-end bootstrap: CSRF token + who is signed in (never includes anything sensitive).
-auth.get('/session', async (req, res) => {
+auth.get('/session', sessionLimiter, async (req, res) => {
   res.set('Cache-Control', 'no-store');
+  if (process.env.VERCEL && Math.random() < 0.02) query('DELETE FROM "session" WHERE expire < now()').catch(() => {}); // serverless tidy-up
   const u = req.user;
   const cart = u && u.role === 'user' ? (await query('SELECT vehicle_id FROM cart_items WHERE user_id = $1', [u.id])).rows.map((r) => r.vehicle_id) : [];
   res.json({ csrf: csrfToken(req), user: u ? { name: u.name, role: u.role, panel: u.must_change_password ? '/change-password.html' : panelFor(u) } : null, cart, saved: u && u.role === 'user' ? (await query('SELECT vehicle_id FROM saved_cars WHERE user_id = $1', [u.id])).rows.map((r) => r.vehicle_id) : [] });
@@ -93,7 +102,7 @@ auth.post('/forgot', resetLimiter, async (req, res) => {
     });
     await sendMail({
       to: user.email, subject: 'Reset your Gondo Motors password',
-      text: `Hello ${user.name},\n\nUse this link to choose a new password. It works once and expires in 1 hour:\n\n${SITE_URL}/reset-password.html?token=${token}\n\nIf you didn't ask for this, you can ignore this email.\n\nGondo Motors`,
+      text: `Hello ${mailName(user.name)},\n\nUse this link to choose a new password. It works once and expires in 1 hour:\n\n${SITE_URL}/reset-password.html?token=${token}\n\nIf you didn't ask for this, you can ignore this email.\n\nGondo Motors`,
     }).catch((err) => console.error('Reset email failed:', err.message));
   }
   // same answer whether or not the account exists
@@ -118,8 +127,7 @@ auth.post('/reset', resetLimiter, async (req, res) => {
 });
 
 // Used for the forced first-login change (seeded and admin-created accounts) and from the profile pages.
-auth.post('/change-password', async (req, res) => {
-  if (!req.user) return res.status(401).json({ error: 'Please log in to continue.', redirect: '/login.html' });
+auth.post('/change-password', (req, res, next) => (req.user ? next() : res.status(401).json({ error: 'Please log in to continue.', redirect: '/login.html' })), changeLimiter, async (req, res) => {
   const { values: v, fields, ok } = validate(req.body, {
     current: { required: true, type: 'password', label: 'Current password' },
     password: { required: true, type: 'password', strong: true, label: 'New password' },

@@ -1,4 +1,4 @@
-import { html } from '../lib.mjs';
+import { esc, html } from '../lib.mjs';
 
 const NAV = [
   ['cars', 'cars.html', 'Buy a car'],
@@ -16,15 +16,15 @@ export function header({ site, root, page }) {
 <div class="topline">
   <div class="wrap">
     <div class="topline-group">
-      <a href="tel:${site.phoneHref}"><i class="fa-solid fa-phone"></i>${site.phone}</a>
-      <a class="hide-s" href="mailto:${site.email}"><i class="fa-solid fa-envelope"></i>${site.email}</a>
+      <a href="tel:${esc(site.phoneHref)}"><i class="fa-solid fa-phone"></i>${esc(site.phone)}</a>
+      <a class="hide-s" href="mailto:${esc(site.email)}"><i class="fa-solid fa-envelope"></i>${esc(site.email)}</a>
     </div>
     <a href="${site.taxCalculator}" target="_blank" rel="noopener"><i class="fa-solid fa-calculator"></i>TRA tax calculator</a>
   </div>
 </div>
 <header class="header" data-header>
   <div class="header-bar">
-    <a class="logo" href="${root}index.html" aria-label="${site.name} home"><img class="logo-img" src="${root}assets/img/brand/logo.svg" alt="" width="44" height="44">GONDO<span>MOTORS</span></a>
+    <a class="logo" href="${root}index.html" aria-label="${esc(site.name)} home"><img class="logo-img" src="${root}assets/img/brand/logo.svg" alt="" width="44" height="44">GONDO<span>MOTORS</span></a>
     <nav class="nav" id="nav" aria-label="Main">
       ${NAV.map(([key, href, label]) => `<a href="${root}${href}"${page === key ? ' class="active" aria-current="page"' : ''}>${label}</a>`)}
       <div class="nav-extra">

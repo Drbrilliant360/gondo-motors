@@ -31,13 +31,13 @@ export function footer({ site, root }) {
       <div>
         <h4>Visit us</h4>
         <ul>
-          ${site.offices.map((o) => `<li>${o.address}</li>`)}
-          <li><a href="tel:${site.phoneHref}">${site.phone}</a></li>
-          <li><a href="mailto:${site.email}">${site.email}</a></li>
+          ${site.offices.map((o) => `<li>${esc(o.address)}</li>`)}
+          <li><a href="tel:${esc(site.phoneHref)}">${esc(site.phone)}</a></li>
+          <li><a href="mailto:${esc(site.email)}">${esc(site.email)}</a></li>
         </ul>
       </div>
     </div>
-    <div class="footer-bottom"><span>© 2026 ${site.name} Co. Ltd. All rights reserved.</span><span>Privacy Policy · Terms of Service</span></div>
+    <div class="footer-bottom"><span>© 2026 ${esc(site.name)} Co. Ltd. All rights reserved.</span><span>Privacy Policy · Terms of Service</span></div>
   </div>
 </footer>`;
 }

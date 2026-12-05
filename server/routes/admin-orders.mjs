@@ -19,7 +19,8 @@ const scripts = ['/assets/js/uploads.js'];
 export const DOC_KINDS = { invoice: 'Invoice', export_certificate: 'Export certificate', bill_of_lading: 'Bill of lading', tra_document: 'TRA document', registration_card: 'Registration card', other: 'Other' };
 const idParam = (req, name = 'id') => (/^\d{1,12}$/.test(req.params[name]) ? Number(req.params[name]) : null);
 const amount = (raw) => { const s = str(String(raw ?? ''), 30).replace(/[,\s]/g, ''); return /^\d{1,13}$/.test(s) ? Number(s) : null; };
-const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !Number.isNaN(Date.parse(d));
+// Round-trip check: Date.parse accepts impossible days such as 2024-02-31 and rolls them over.
+const isDate = (d) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return false; const t = new Date(`${d}T00:00:00Z`); return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d; };
 const dateOrNull = (raw, fields, key, label) => { const d = str(raw, 10); if (!d) return null; if (!isDate(d)) { fields[key] = `${label} is not a valid date.`; return null; } return d; };
 const tzs = (n) => `TZS ${fmt(n)}`;
 const logOrder = (db, req, action, order, summary, meta) => logActivity(db, req, action, 'order', order.id, `${order.ref}: ${summary}`, meta);
@@ -45,7 +46,7 @@ adminOrders.get('/admin/orders', async (req, res) => {
   if (ORDER_STATUS[q.status]) add('o.status = ?', q.status); else if (q.status === 'active') where.push("o.status NOT IN ('pending', 'cancelled', 'delivered')"); else q.status = '';
   if (PAYMENT_STATUS[q.payment]) { add('t.payment_status = ?', q.payment); where.push("o.status NOT IN ('pending', 'cancelled')"); } else q.payment = '';
   if (q.overdue) where.push("o.status NOT IN ('pending', 'cancelled') AND t.balance_tzs > 0 AND o.balance_due_date < CURRENT_DATE");
-  const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const page = Math.min(100000, Math.max(1, parseInt(req.query.page, 10) || 1));
   params.push(PAGE_SIZE, (page - 1) * PAGE_SIZE);
   const rows = await many(
     `SELECT o.id, o.ref, o.status, o.channel, o.customer_name, o.customer_phone, o.created_at, o.balance_due_date, count(*) OVER() AS total,
@@ -143,6 +144,7 @@ adminOrders.put('/api/admin/orders/:id/pricing', action(async (db, req, id) => {
     if (raw === undefined) continue;
     const v = str(String(raw), 30) ? amount(raw) : null;
     if (str(String(raw), 30) && (!v || v < 100_000)) { fields[`price_${i.id}`] = 'Enter a whole amount in TZS, at least 100,000.'; continue; }
+    if (!v && !i.listed_price_tzs && o.status !== 'pending') { fields[`price_${i.id}`] = 'This order is confirmed, so the vehicle needs an agreed price.'; continue; }
     if ((v || null) !== (i.agreed_price_tzs || null)) changes.push({ i, v });
   }
   if (Object.keys(fields).length) return fail(422, 'Please fix the highlighted prices.', { fields });
@@ -220,7 +222,7 @@ adminOrders.post('/api/admin/orders/:id/payments/:paymentId/void', action(async 
   if (!p) return fail(404, 'Payment not found.');
   if (p.voided_at) return fail(409, 'This payment is already voided.');
   await db.query('UPDATE payments SET voided_at = now(), voided_by = $2, void_reason = $3 WHERE id = $1', [paymentId, req.user.id, reason]);
-  await syncVehicleStatus(db, id);
+  if (o.status !== 'cancelled') await syncVehicleStatus(db, id); // a cancelled order no longer controls its vehicles
   await logOrder(db, req, 'payment.voided', o, `payment ${p.receipt_no} of ${tzs(p.amount_tzs)} voided — ${reason}`, { receipt: p.receipt_no, amount: p.amount_tzs });
   return { message: `Payment ${p.receipt_no} voided. It stays in the history.` };
 }));

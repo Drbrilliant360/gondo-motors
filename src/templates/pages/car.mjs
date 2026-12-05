@@ -69,7 +69,7 @@ export function carPage({ site, car: c, cars }) {
             <button class="compare-toggle" style="justify-content:center;font-size:.95rem;padding:.85rem" type="button" data-save="${c.id}" aria-pressed="false"><i class="fa-regular fa-heart"></i><span class="lbl">Save</span></button>
           </div>
           <a class="btn btn-outline btn-block" href="${site.taxCalculator}" target="_blank" rel="noopener"><i class="fa-solid fa-calculator"></i> TRA tax calculator</a>
-          <a class="btn btn-outline btn-block" href="tel:${site.phoneHref}"><i class="fa-solid fa-phone"></i> ${site.phone}</a>
+          <a class="btn btn-outline btn-block" href="tel:${esc(site.phoneHref)}"><i class="fa-solid fa-phone"></i> ${esc(site.phone)}</a>
         </div>
       </div>
       <div class="panel"><div class="assure">

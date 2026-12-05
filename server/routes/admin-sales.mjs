@@ -12,7 +12,7 @@ export const adminSales = Router();
 const PAGE_SIZE = 25;
 const EMAIL = /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/, PHONE = /^[+0-9 ()\-]{7,20}$/;
 const idParam = (req) => (/^\d{1,12}$/.test(req.params.id) ? Number(req.params.id) : null);
-const isDate = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !Number.isNaN(Date.parse(d));
+const isDate = (d) => { if (!/^\d{4}-\d{2}-\d{2}$/.test(d || '')) return false; const t = new Date(`${d}T00:00:00Z`); return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d; };
 const like = (s) => `%${s.replace(/[%_\\]/g, '\\$&')}%`;
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -39,7 +39,7 @@ const CLIENT_STATS = `
   COALESCE((SELECT sum(GREATEST(t.balance_tzs, 0)) FROM orders o JOIN order_totals t ON t.order_id = o.id WHERE o.client_id = c.id AND o.status NOT IN ('pending', 'cancelled')), 0)::bigint AS outstanding_tzs`;
 
 adminSales.get('/admin/clients', async (req, res) => {
-  const q = str(req.query.q, 80), owing = req.query.owing === '1', page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const q = str(req.query.q, 80), owing = req.query.owing === '1', page = Math.min(100000, Math.max(1, parseInt(req.query.page, 10) || 1));
   const where = ['TRUE'], params = [];
   if (q) { params.push(like(q)); where.push(`(c.name || ' ' || COALESCE(c.phone, '') || ' ' || COALESCE(c.email::text, '') || ' ' || COALESCE(c.region, '')) ILIKE $${params.length}`); }
   params.push(PAGE_SIZE, (page - 1) * PAGE_SIZE);
@@ -167,7 +167,7 @@ function ledgerFilter(query) {
 const LEDGER_FROM = 'FROM payments p JOIN orders o ON o.id = p.order_id JOIN clients c ON c.id = p.client_id JOIN users r ON r.id = p.received_by';
 
 adminSales.get('/admin/payments', async (req, res) => {
-  const { q, where, params } = ledgerFilter(req.query), page = Math.max(1, parseInt(req.query.page, 10) || 1);
+  const { q, where, params } = ledgerFilter(req.query), page = Math.min(100000, Math.max(1, parseInt(req.query.page, 10) || 1));
   const [rows, sums, admins] = await Promise.all([
     many(`SELECT p.*, o.ref, c.id AS client_id, c.name AS client_name, r.name AS received_by_name ${LEDGER_FROM} WHERE ${where} ORDER BY p.received_on DESC, p.id DESC LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`, params),
     one(`SELECT count(*) AS n, count(*) FILTER (WHERE p.voided_at IS NULL) AS valid_n, COALESCE(sum(p.amount_tzs) FILTER (WHERE p.voided_at IS NULL), 0)::bigint AS received, count(*) FILTER (WHERE p.voided_at IS NOT NULL) AS voided_n, COALESCE(sum(p.amount_tzs) FILTER (WHERE p.voided_at IS NOT NULL), 0)::bigint AS voided ${LEDGER_FROM} WHERE ${where}`, params),

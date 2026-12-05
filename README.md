@@ -89,9 +89,19 @@ include **Setup Node.js App**. Plain file hosting (uploading to `public_html`) c
    `SITE_URL`, `NODE_ENV=production`, the `CLOUDINARY_*` values, and `SMTP_*` if you use email).
 4. Click **Run NPM Install**, then **Restart**.
 5. Make sure SSL (AutoSSL) is active for the domain: in production the login cookie is only sent over `https://`.
+6. Log in once. If the login page accepts the password but you are sent back to it, the server is not being told the
+   request came over https: ask the host to pass `X-Forwarded-Proto`, or check `TRUST_PROXY` (see `.env.example`).
 
 The database steps (`npm run migrate`, `npm run import:cars`, `npm run seed`) are run once against Neon, from your own
 computer or the cPanel terminal. After pulling new code in Git Version Control, press **Restart** in Setup Node.js App.
+
+## Security notes
+
+- Passwords are stored as bcrypt hashes; sessions live in Postgres behind HttpOnly, SameSite, https-only cookies.
+- Every form and API call needs a CSRF token; login, sign-up, password reset, password change, enquiries and orders are rate-limited.
+- Changing the account email needs the current password. Password changes and resets sign out other devices.
+- The content security policy only allows scripts, styles and fonts from this site; fonts and icons are self-hosted in `src/assets/vendor/`.
+- Rotate `SESSION_SECRET` if it is ever exposed (everyone is signed out). Never commit `.env`.
 
 ## Local test database (optional)
 

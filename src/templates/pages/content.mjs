@@ -28,12 +28,12 @@ export function contactPage({ site }) {
   <div>
     <div class="info-list">
       ${site.offices.map((o) => `<div class="info-card"><i class="fa-solid fa-location-dot"></i><div><b>${esc(o.label)}</b><span>${esc(o.address)}</span></div></div>`)}
-      <div class="info-card"><i class="fa-solid fa-phone"></i><div><b>Phone</b><span><a href="tel:${site.phoneHref}">${site.phone}</a></span></div></div>
-      <div class="info-card"><i class="fa-solid fa-envelope"></i><div><b>Email</b><span><a href="mailto:${site.email}">${site.email}</a></span></div></div>
+      <div class="info-card"><i class="fa-solid fa-phone"></i><div><b>Phone</b><span><a href="tel:${esc(site.phoneHref)}">${esc(site.phone)}</a></span></div></div>
+      <div class="info-card"><i class="fa-solid fa-envelope"></i><div><b>Email</b><span><a href="mailto:${esc(site.email)}">${esc(site.email)}</a></span></div></div>
       ${site.social.map((s) => `<div class="info-card"><i class="fa-brands ${s.icon}"></i><div><b>${esc(s.label)}</b><span><a href="${esc(s.href)}" target="_blank" rel="noopener">Follow us on ${esc(s.label)}</a></span></div></div>`)}
     </div>
     <h3 style="margin:32px 0 4px">Sales team</h3>
-    <div class="team">${site.salesTeam.map((p) => `<div class="person"><span class="avatar">${p.name[0]}</span><div><b>${esc(p.name)}</b><a href="tel:${p.phone.replace(/\s/g, '')}">${p.phone}</a><a href="mailto:${p.email}">${p.email}</a></div></div>`)}</div>
+    <div class="team">${site.salesTeam.map((p) => `<div class="person"><span class="avatar">${esc(p.name[0])}</span><div><b>${esc(p.name)}</b><a href="tel:${esc(p.phone.replace(/\s/g, ''))}">${esc(p.phone)}</a><a href="mailto:${esc(p.email)}">${esc(p.email)}</a></div></div>`)}</div>
   </div>
   <form class="form-card" id="contact-form" data-wa="${site.whatsapp}" data-guard novalidate>
     <h2>Send us a message</h2>
