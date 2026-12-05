@@ -1,4 +1,4 @@
-import { esc, fmt, tzs, km, carImg, waLink, photoOrder, html } from '../lib.mjs';
+import { esc, fmt, tzs, km, carImg, waLink, photoOrder, jsonScript, html } from '../lib.mjs';
 import { vehicleCard } from '../partials/vehicle-card.mjs';
 
 // One static page per vehicle: gallery + lightbox, sticky price panel, spec table, similar vehicles.
@@ -34,7 +34,7 @@ export function carPage({ site, car: c, cars }) {
           <span class="pill pill-dark gallery-count" id="gallery-count">1 / ${imgs.length}</span>
         </div>
         <div class="thumbs" id="thumbs">${imgs.length > 1 ? imgs.map((im, i) => `<button type="button" class="${i === 0 ? 'on' : ''}" aria-label="Show photo ${i + 1}"><img src="${im.thumb}" alt="" loading="lazy"></button>`) : ''}</div>
-        <script type="application/json" id="gallery-data">${JSON.stringify(imgs.map(({ full, alt }) => ({ full, alt })))}</script>
+        <script type="application/json" id="gallery-data">${jsonScript(imgs.map(({ full, alt }) => ({ full, alt })))}</script>
       </div>
 
       <div class="detail-section">
@@ -83,6 +83,6 @@ export function carPage({ site, car: c, cars }) {
     path: `car/${c.slug}.html`, root,
     title: `${label}${c.priceTzs ? ' — ' + tzs(c.priceTzs) : ''}`,
     description: `${label} for sale in Tanzania${c.mileage ? ', ' + km(c.mileage) : ''}${c.colour ? ', ' + c.colour.toLowerCase() : ''}. ${c.priceTzs ? tzs(c.priceTzs) + '.' : 'Request a quote.'} Shipping and import support from Gondo Motors.`,
-    page: 'cars', body, head: `<script type="application/ld+json">${JSON.stringify(jsonld)}</script>`, ogImage: imgs[0].full,
+    page: 'cars', body, head: `<script type="application/ld+json">${jsonScript(jsonld)}</script>`, ogImage: imgs[0].full,
   };
 }

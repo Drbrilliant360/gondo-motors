@@ -147,9 +147,9 @@
   }
 
   if (menuBtn && nav) {
-    const closeMenu = () => { if (nav.classList.contains('open')) { nav.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.querySelector('i').className = 'fa-solid fa-bars'; } };
+    const closeMenu = () => { if (!nav.classList.contains('open')) return false; nav.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.querySelector('i').className = 'fa-solid fa-bars'; return true; };
     nav.addEventListener('click', (e) => { if (e.target.closest('a')) closeMenu(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeMenu(); menuBtn.focus(); } });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && closeMenu()) menuBtn.focus(); });
     document.addEventListener('click', (e) => { if (!e.target.closest('.nav, .menu-toggle')) closeMenu(); });
   }
   // "Back" returns to the exact previous list (filters + scroll kept) when it came from the site, else goes to the fallback link
@@ -178,11 +178,15 @@
   const KEY = 'gondo.compare', MAX = 3;
   let storageWarned = false;
   const store = {
-    get() { try { return (JSON.parse(localStorage.getItem(KEY)) || []).filter((id) => byId.has(id)).slice(0, MAX); } catch { return this._mem || []; } },
+    get() {
+      let ids = this._mem;
+      if (!this._memOnly) { try { ids = JSON.parse(localStorage.getItem(KEY)); } catch { /* unreadable: use memory */ } }
+      return (Array.isArray(ids) ? ids : []).filter((id) => byId.has(id)).slice(0, MAX);
+    },
     set(ids) {
       this._mem = ids;
-      try { localStorage.setItem(KEY, JSON.stringify(ids)); }
-      catch { if (!storageWarned) { storageWarned = true; toast('Your compare list works on this page but won’t be remembered (private mode or blocked storage).', { type: 'warn', title: 'Can’t save your list' }); } }
+      try { localStorage.setItem(KEY, JSON.stringify(ids)); this._memOnly = false; }
+      catch { this._memOnly = true; if (!storageWarned) { storageWarned = true; toast('Your compare list works on this page but won’t be remembered (private mode or blocked storage).', { type: 'warn', title: 'Can’t save your list' }); } }
       sync();
     },
     toggle(id) {
@@ -254,13 +258,22 @@
     const form = $('#filter-form'), cards = $$('.vcard', catalog), PAGE = 12;
     let shown = PAGE;
     const q = new URLSearchParams(location.search);
-    for (const [k, v] of q) { const f = form.elements[k]; if (f && v) f[f.type === 'checkbox' ? 'checked' : 'value'] = f.type === 'checkbox' ? true : v; }
     const sorters = {
       newest: (a, b) => b.id - a.id,
       'price-asc': (a, b) => (a.price || 1e15) - (b.price || 1e15),
       'price-desc': (a, b) => (b.price || -1) - (a.price || -1),
       'year-desc': (a, b) => b.year - a.year,
       'mileage-asc': (a, b) => (a.mileage || 1e12) - (b.mileage || 1e12),
+    };
+    for (const [k, v] of q) { const f = form.elements.namedItem(k); if (f && v) f[f.type === 'checkbox' ? 'checked' : 'value'] = f.type === 'checkbox' ? true : v; }
+    if (!sorters[form.elements.sort.value]) form.elements.sort.value = 'newest';
+    $('#sort').value = form.elements.sort.value;
+    // Keep the current filters in the address bar so Back, refresh and shared links restore the same list
+    const saveUrl = (f) => {
+      const u = new URLSearchParams();
+      for (const [k, v] of Object.entries(f)) if (v && !(k === 'sort' && v === 'newest')) u.set(k, v);
+      const qs = u.toString();
+      try { history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '')); } catch { /* not allowed on file:// in some browsers */ }
     };
     const info = cards.map((el) => ({ el, id: +el.dataset.id, make: el.dataset.make, body: el.dataset.body, year: +el.dataset.year || 0, mileage: +el.dataset.mileage || 0, price: +el.dataset.price || 0, colour: el.dataset.colour, status: el.dataset.status, text: el.dataset.search }));
     const grid = $('.grid-cars', catalog);
@@ -274,7 +287,8 @@
         (!f.maxMileage || (c.mileage && c.mileage <= +f.maxMileage)) &&
         (!f.maxPrice || (c.price && c.price <= +f.maxPrice)) &&
         (!form.elements.priced.checked || c.price) && (!form.elements.available.checked || c.status === 'available'));
-      list.sort(sorters[f.sort || 'newest']);
+      list.sort(sorters[f.sort] || sorters.newest);
+      saveUrl(f);
       info.forEach((c) => (c.el.hidden = true));
       list.forEach((c, i) => { grid.appendChild(c.el); c.el.hidden = i >= shown; });
       const visible = Math.min(shown, list.length);
@@ -297,9 +311,9 @@
     $('#sort').addEventListener('change', () => { form.elements.sort.value = $('#sort').value; applyWithFeedback(); });
     $('#more').addEventListener('click', async (e) => {
       const btn = e.currentTarget; setBusy(btn, true); await delay(380); shown += PAGE; apply(false); setBusy(btn, false);
-      const first = info.filter((c) => !c.el.hidden)[shown - PAGE]; if (first) first.el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      const first = $$('.vcard:not([hidden])', grid)[shown - PAGE]; if (first) first.scrollIntoView({ block: 'center', behavior: 'smooth' });
     });
-    $$('[data-reset]').forEach((b) => b.addEventListener('click', () => { form.reset(); $('#sort').value = 'newest'; apply(true); toast('Filters cleared', { type: 'success', duration: 1800 }); }));
+    $$('[data-reset]').forEach((b) => b.addEventListener('click', () => { form.reset(); $('#sort').value = form.elements.sort.value = 'newest'; apply(true); toast('Filters cleared', { type: 'success', duration: 1800 }); }));
     $$('.chip[data-make]').forEach((ch) => ch.addEventListener('click', () => { form.elements.make.value = ch.dataset.make; applyWithFeedback(); }));
     const panel = $('.filters');
     $$('[data-filters-open]').forEach((b) => b.addEventListener('click', () => panel.classList.add('open')));
@@ -426,8 +440,9 @@
     if (!p) { p = document.createElement('p'); p.className = 'field-error'; p.id = `${el.id}-err`; wrap.appendChild(p); }
     p.innerHTML = `<i class="fa-solid fa-circle-exclamation"></i> ${esc(msg)}`; el.setAttribute('aria-describedby', p.id);
   }
-  function check(el) {
-    if (el.value && el.type !== 'password') el.value = el.value.trim();
+  function check(el, live) {
+    // Trim only when the user leaves the field or submits; trimming while typing swallowed every space
+    if (!live && el.type !== 'password' && el.value !== el.value.trim()) el.value = el.value.trim();
     const v = el.validity; let msg = '';
     if (el.value && el.minLength > 0 && el.value.length < el.minLength) msg = MESSAGES.tooShort(labelOf(el), el);
     else if (!v.valid) { const k = ['valueMissing', 'typeMismatch', 'patternMismatch', 'tooShort'].find((x) => v[x]); msg = k ? MESSAGES[k](labelOf(el), el) : 'Please check this field.'; }
@@ -441,14 +456,14 @@
     $$('[data-goto]', box).forEach((b) => b.addEventListener('click', () => { const t = document.getElementById(b.dataset.goto); t.scrollIntoView({ block: 'center', behavior: 'smooth' }); t.focus({ preventScroll: true }); }));
   }
   function validate(form) {
-    const bad = $$('input, textarea', form).filter((el) => !check(el));
+    const bad = $$('input, textarea', form).filter((el) => !check(el, false));
     summary(form, bad);
     if (bad.length) { bad[0].focus(); toast(bad.length === 1 ? 'Please fix the highlighted field and try again.' : `Please fix the ${bad.length} highlighted fields and try again.`, { type: 'error', title: 'Some details need attention' }); }
     return !bad.length;
   }
   $$('form[novalidate]').forEach((form) => {
     form.addEventListener('focusout', (e) => { if (e.target.matches('input, textarea') && (e.target.value || e.target.closest('.field').classList.contains('invalid'))) check(e.target); });
-    form.addEventListener('input', (e) => { if (e.target.closest('.field.invalid')) check(e.target); });
+    form.addEventListener('input', (e) => { if (e.target.closest('.field.invalid')) check(e.target, true); });
   });
 
   const cf = $('#contact-form');
@@ -461,9 +476,10 @@
     setBusy(btn, true); await delay(600);
     const text = `Hello Gondo Motors, I'm ${d.name}.${d.phone ? ' Phone: ' + d.phone + '.' : ''}${d.email ? ' Email: ' + d.email + '.' : ''}\n\n${d.message}`;
     const link = `https://wa.me/${cf.dataset.wa}?text=${encodeURIComponent(text)}`;
-    let win = null; try { win = window.open(link, '_blank', 'noopener'); } catch { /* blocked */ }
+    // No 'noopener' feature here: with it window.open() always returns null, which looked like a blocked pop-up
+    let win = null; try { win = window.open(link, '_blank'); if (win) win.opener = null; } catch { /* blocked */ }
     setBusy(btn, false); delete cf.dataset.submitting;
-    if (win === null && !navigator.userAgent.includes('Firefox')) {
+    if (!win) {
       toast('Your browser blocked the WhatsApp window. Tap below to open it.', { type: 'error', title: 'Pop-up blocked', action: { label: 'Open WhatsApp', href: link }, duration: 12000 });
       return;
     }

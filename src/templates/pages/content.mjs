@@ -77,7 +77,9 @@ export function authPage(kind) {
   return { path: `${kind}.html`, title: login ? 'Log in' : 'Sign up', description: login ? 'Log in to your Gondo Motors account.' : 'Register with Gondo Motors to buy cars and post local vehicles.', page: kind, body };
 }
 
-export function notFound() {
-  const body = html`<section class="section"><div class="container"><div class="empty"><i class="fa-solid fa-road-circle-xmark"></i><h1>Page not found</h1><p>The page you’re looking for has moved or doesn’t exist.</p><p style="margin-top:18px"><a class="btn btn-primary" href="/index.html">Back to home</a> <a class="btn btn-outline" href="/cars.html">Browse vehicles</a></p></div></div></section>`;
-  return { path: '404.html', title: 'Page not found', description: 'Page not found.', page: '', body };
+// Served for any missing address at any depth (/x, /car/x, ...), so every link here is absolute.
+export function notFound({ site }) {
+  const root = site.basePath;
+  const body = html`<section class="section"><div class="container"><div class="empty"><i class="fa-solid fa-road-circle-xmark"></i><h1>Page not found</h1><p>The page you’re looking for has moved or doesn’t exist.</p><p style="margin-top:18px"><a class="btn btn-primary" href="${root}index.html">Back to home</a> <a class="btn btn-outline" href="${root}cars.html">Browse vehicles</a></p></div></div></section>`;
+  return { path: '404.html', title: 'Page not found', description: 'Page not found.', page: '', root, noindex: true, body };
 }

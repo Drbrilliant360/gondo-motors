@@ -9,6 +9,7 @@
     "images": "node scripts/optimize-images.mjs ../gondomotors-clone",
     "build": "node build/build.mjs",
     "serve": "node scripts/serve.mjs",
+    "package": "node build/build.mjs && cd dist && zip -qr ../gondo-motors-site.zip . && echo Created gondo-motors-site.zip",
     "dev": "node build/build.mjs && node scripts/serve.mjs"
   },
   "engines": { "node": ">=18" }
