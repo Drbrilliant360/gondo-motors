@@ -70,7 +70,7 @@ body.gm-panel { background: var(--bg); font-size: 15px; }
 
 /* ---------- Cards ---------- */
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); min-width: 0; }
-.card-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--line); }
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; padding: 16px 24px; border-bottom: 1px solid var(--line); }
 .card-head h3 { font-size: 1rem; }
 .card-head small { color: var(--muted); font-size: .82rem; }
 .card-body { padding: 24px; }
@@ -141,8 +141,8 @@ a.stat:hover { border-color: #c9cddb; box-shadow: var(--shadow); }
 .row-thumb { width: 64px; aspect-ratio: 4 / 3; flex: none; border-radius: 8px; object-fit: cover; background: var(--bg); }
 
 /* ---------- Charts (CSS only) ---------- */
-.bars { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 16px; align-items: end; height: 200px; }
-.bars > div { display: grid; grid-template-rows: 1fr auto; gap: 8px; height: 100%; text-align: center; font-size: .75rem; color: var(--muted); }
+.bars { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: clamp(3px, 1.4vw, 16px); align-items: end; height: 200px; }
+.bars > div { min-width: 0; overflow: hidden; display: grid; grid-template-rows: 1fr auto; gap: 8px; height: 100%; text-align: center; font-size: .75rem; color: var(--muted); }
 .bars .pair { display: flex; gap: 4px; align-items: end; justify-content: center; }
 .bars .pair i { width: min(18px, 40%); border-radius: 5px 5px 0 0; background: var(--navy); height: var(--h); min-height: 3px; }
 .bars .pair i + i { background: var(--good); }
