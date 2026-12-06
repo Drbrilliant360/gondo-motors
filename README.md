@@ -89,7 +89,9 @@ include **Setup Node.js App**. Plain file hosting (uploading to `public_html`) c
    `SITE_URL`, `NODE_ENV=production`, the `CLOUDINARY_*` values, and `SMTP_*` if you use email).
 4. Click **Run NPM Install**, then **Restart**.
 5. Make sure SSL (AutoSSL) is active for the domain: in production the login cookie is only sent over `https://`.
-6. Log in once. If the login page accepts the password but you are sent back to it, the server is not being told the
+6. If the app cannot reach the database (timeouts at start-up), the host is blocking outgoing port 5432. Add the
+   environment variable `DB_DRIVER=neon` and restart: the app then connects to Neon over port 443. Needs Node 19+.
+7. Log in once. If the login page accepts the password but you are sent back to it, the server is not being told the
    request came over https: ask the host to pass `X-Forwarded-Proto`, or check `TRUST_PROXY` (see `.env.example`).
 
 The database steps (`npm run migrate`, `npm run import:cars`, `npm run seed`) are run once against Neon, from your own
