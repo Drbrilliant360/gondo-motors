@@ -6,7 +6,7 @@ export function vehicleCard(c, root) {
   return html`
 <article class="vcard${c.status === 'sold' ? ' is-sold' : ''}" data-id="${c.id}" data-make="${esc(c.make)}" data-body="${esc(c.body)}" data-year="${c.year || ''}" data-mileage="${c.mileage || ''}" data-price="${c.priceTzs || ''}" data-colour="${esc(c.colour || '')}" data-status="${c.status}" data-search="${esc(search)}">
   <a class="vcard-media" href="${root}car/${c.slug}.html" tabindex="-1" aria-hidden="true">
-    <img src="${img(root, c.thumb)}" alt="" loading="lazy" width="640" height="480">
+    <img src="${img(root, c.thumb)}" alt="${esc(`${c.year || ''} ${c.name}${c.colour ? `, ${c.colour.toLowerCase()}` : ''}`.trim())}" loading="lazy" decoding="async" width="640" height="480">
     <span class="vcard-badges">${statusPill(c)}</span>
     <span class="vcard-photos"><span class="pill pill-dark"><i class="fa-solid fa-camera"></i> ${c.photos}</span></span>
   </a>

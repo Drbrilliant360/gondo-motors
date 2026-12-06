@@ -1,4 +1,4 @@
-import { esc, html } from '../lib.mjs';
+import { esc, html, jsonScript } from '../lib.mjs';
 import { vehicleCard } from '../partials/vehicle-card.mjs';
 
 export function carsPage({ site, cars, makes, bodies }) {
@@ -44,5 +44,7 @@ export function carsPage({ site, cars, makes, bodies }) {
     <div class="load-more"><div class="progress-wrap"><div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress"><span id="progress-bar"></span></div><p id="progress-text">Showing vehicles…</p></div><button class="btn btn-outline btn-lg" id="more" type="button" data-busy="Loading more…">Show more vehicles</button></div>
   </section>
 </div>`;
-  return { path: 'cars.html', title: 'Cars for sale in Tanzania', description: 'Browse Toyota, Subaru, Mazda, Nissan, BMW and Audi vehicles for sale in Tanzania. Filter by make, price, year and mileage, and compare side by side.', page: 'cars', body };
+  const list = { '@context': 'https://schema.org', '@type': 'ItemList', name: 'Cars for sale in Tanzania', numberOfItems: cars.length,
+    itemListElement: cars.filter((c) => c.status !== 'sold').slice(0, 40).map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: `${site.url}/car/${c.slug}.html`, name: `${c.year || ''} ${c.name}`.trim() })) };
+  return { head: `<script type="application/ld+json">${jsonScript(list)}</script>`, path: 'cars.html', title: 'Cars for sale in Tanzania', description: 'Browse Toyota, Subaru, Mazda, Nissan, BMW and Audi vehicles for sale in Tanzania. Filter by make, price, year and mileage, and compare side by side.', page: 'cars', body };
 }

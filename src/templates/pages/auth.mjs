@@ -40,5 +40,5 @@ export function passwordPage(kind) {
   <button class="btn btn-primary btn-lg" type="submit" data-busy="${p.busy}">${p.button}</button>
   ${p.foot ? `<p class="foot">${p.foot}</p>` : ''}
 </form></div>`;
-  return { path: p.path, title: p.title.replace('?', ''), description: 'Gondo Motors account password.', page: kind, body };
+  return { path: p.path, title: p.title.replace('?', ''), description: 'Gondo Motors account password.', page: kind, noindex: true, body };
 }

@@ -16,7 +16,7 @@ export function toView(v, images, usdRate) {
     id: v.id, stockNo: v.stock_no, slug: v.slug, make: v.make, model: v.model, name: `${v.make} ${v.model}`, year: v.year,
     mileage: v.mileage_km, colour: v.colour, colourHex: v.colour_hex || '#c9cddb', body: v.body_style, chassis: v.model_code,
     auction: v.auction_house, auctionDate: v.auction_date, priceTzs: v.price_tzs, priceUsd: v.price_tzs ? Math.round(v.price_tzs / usdRate) : null,
-    status: v.status, source: v.source, featured: v.featured, description: v.description,
+    status: v.status, source: v.source, featured: v.featured, description: v.description, updatedAt: v.updated_at,
   }, images);
 }
 
