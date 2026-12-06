@@ -44,12 +44,18 @@ site.get('/assets/js/cars-data.js', async (req, res) => {
 
 site.get('/sitemap.xml', async (req, res) => {
   const { site: s, cars } = await catalog();
-  const paths = ['', 'cars.html', 'compare.html', 'how-to-buy.html', 'faq.html', 'contact.html', 'local-vehicles.html', ...cars.map((c) => `car/${c.slug}.html`)];
-  res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths.map((p) => `  <url><loc>${s.url}/${p}</loc></url>`).join('\n')}\n</urlset>\n`);
+  const day = (d) => { const t = d ? new Date(d) : null; return t && !Number.isNaN(t.getTime()) ? t.toISOString().slice(0, 10) : null; };
+  const newest = day(cars.reduce((m, c) => (c.updatedAt && (!m || c.updatedAt > m) ? c.updatedAt : m), null));
+  const xml = (v) => String(v).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+  const entries = [
+    ['', newest], ['cars.html', newest], ['local-vehicles.html', newest], ['how-to-buy.html'], ['faq.html'], ['contact.html'], ['compare.html'],
+    ...cars.map((c) => [`car/${c.slug}.html`, day(c.updatedAt)]),
+  ];
+  res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.map(([p, mod]) => `  <url><loc>${xml(`${s.url}/${p}`)}</loc>${mod ? `<lastmod>${mod}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`);
 });
 site.get('/robots.txt', async (req, res) => {
   const { site: s } = await catalog();
-  res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /account/\nDisallow: /api/\nSitemap: ${s.url}/sitemap.xml\n`);
+  res.type('text/plain').send(`User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /account/\nDisallow: /api/\nDisallow: /*?next=\nSitemap: ${s.url}/sitemap.xml\n`);
 });
 
 // Anything else is a 404 rendered in the site layout.

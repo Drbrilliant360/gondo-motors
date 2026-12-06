@@ -13,10 +13,14 @@ export function carPage({ site, car: c, cars }) {
     .sort((a, b) => b.s - a.s || b.x.id - a.x.id).slice(0, 4).map((o) => o.x);
   const jsonld = {
     '@context': 'https://schema.org', '@type': 'Car', name: label, brand: c.make, model: c.model, vehicleModelDate: c.year, color: c.colour, bodyType: c.body,
-    image: imgs[0].abs, url,
+    image: imgs.slice(0, 6).map((im) => im.abs), url, sku: String(c.stockNo || c.id), itemCondition: 'https://schema.org/UsedCondition',
+    ...(c.description ? { description: String(c.description).slice(0, 500) } : {}),
     ...(c.mileage ? { mileageFromOdometer: { '@type': 'QuantitativeValue', value: c.mileage, unitCode: 'KMT' } } : {}),
-    ...(c.priceTzs ? { offers: { '@type': 'Offer', price: c.priceTzs, priceCurrency: 'TZS', availability: c.status === 'sold' ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock' } } : {}),
+    ...(c.priceTzs ? { offers: { '@type': 'Offer', price: c.priceTzs, priceCurrency: 'TZS', availability: c.status === 'sold' ? 'https://schema.org/SoldOut' : 'https://schema.org/InStock', url, itemCondition: 'https://schema.org/UsedCondition', seller: { '@type': 'AutoDealer', name: site.name, url: `${site.url}/` } } } : {}),
   };
+  const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+    ['Home', `${site.url}/`], ['Buy a car', `${site.url}/cars.html`], [c.make, `${site.url}/cars.html?make=${encodeURIComponent(c.make)}`], [label, url],
+  ].map(([name, item], i) => ({ '@type': 'ListItem', position: i + 1, name, item })) };
   const tile = (icon, k, v) => `<div class="spec-tile"><i class="fa-solid ${icon}"></i><div><small>${k}</small><b>${v}</b></div></div>`;
   const row = (k, v) => (v ? `<tr><th>${k}</th><td>${v}</td></tr>` : '');
   const auctionDate = c.auctionDate ? new Date(c.auctionDate + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
@@ -87,6 +91,6 @@ export function carPage({ site, car: c, cars }) {
     path: `car/${c.slug}.html`, root,
     title: `${label}${c.priceTzs ? ' — ' + tzs(c.priceTzs) : ''}`,
     description: `${label} for sale in Tanzania${c.mileage ? ', ' + km(c.mileage) : ''}${c.colour ? ', ' + c.colour.toLowerCase() : ''}. ${c.priceTzs ? tzs(c.priceTzs) + '.' : 'Request a quote.'} Shipping and import support from Gondo Motors.`,
-    page: 'cars', body, head: `<script type="application/ld+json">${jsonScript(jsonld)}</script>`, ogImage: imgs[0].abs,
+    page: 'cars', body, head: `<script type="application/ld+json">${jsonScript(jsonld)}</script><script type="application/ld+json">${jsonScript(crumbs)}</script>`, ogImage: imgs[0].abs,
   };
 }

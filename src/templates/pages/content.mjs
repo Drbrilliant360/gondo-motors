@@ -1,4 +1,4 @@
-import { esc, html } from '../lib.mjs';
+import { esc, html, jsonScript } from '../lib.mjs';
 import { vehicleCard } from '../partials/vehicle-card.mjs';
 
 const head = (title, lead, crumb) => html`<section class="page-head"><div class="container">
@@ -11,7 +11,7 @@ export function howToBuy({ site, steps }) {
   ${steps.map((s, i) => `<div class="tl-item"><div class="tl-num"><i class="fa-solid ${s.icon}"></i></div><div class="tl-body"><small>Step ${i + 1}</small><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></div></div>`)}
 </div>
 <div class="cta-band" style="margin-top:32px"><div><h2>Ready to start?</h2><p>Browse our vehicles or talk to our team.</p></div><div class="cta-actions"><a class="btn btn-primary btn-lg" href="cars.html">Browse vehicles</a><a class="btn btn-outline btn-lg" style="color:#fff;border-color:rgba(255,255,255,.35)" href="contact.html">Contact sales</a></div></div></div></section>`;
-  return { path: 'how-to-buy.html', title: 'How to buy a car', description: 'Ten simple steps from sign-up to enjoying your car — Gondo Motors handles bidding, shipping, documents and import clearance.', page: 'how', body };
+  return { path: 'how-to-buy.html', title: 'How to buy and import a car to Tanzania', description: 'Ten simple steps from sign-up to enjoying your car — Gondo Motors handles bidding, shipping, documents and import clearance.', page: 'how', body };
 }
 
 export function faqPage({ faq }) {
@@ -19,7 +19,8 @@ export function faqPage({ faq }) {
 <section class="section"><div class="container"><div class="faq">
   ${faq.map((f) => `<details><summary>${esc(f.q)}<i class="fa-solid fa-chevron-down"></i></summary><div class="ans">${esc(f.a)}</div></details>`)}
 </div></div></section>`;
-  return { path: 'faq.html', title: 'FAQ', description: 'Answers about registration, deposits, invoices, Japanese auctions, shipping, guarantees and delivery with Gondo Motors.', page: 'faq', body };
+  const faqLd = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) };
+  return { head: faq.length ? `<script type="application/ld+json">${jsonScript(faqLd)}</script>` : '', path: 'faq.html', title: 'Car import FAQ: deposits, shipping and clearance', description: 'Answers about registration, deposits, invoices, Japanese auctions, shipping, guarantees and delivery with Gondo Motors.', page: 'faq', body };
 }
 
 export function contactPage({ site }) {
@@ -74,7 +75,7 @@ export function contactPage({ site }) {
     <button class="btn btn-primary btn-lg" type="submit" data-busy="Sending…">Send my request</button>
   </form>
 </div></section>`;
-  return { path: 'contact.html', title: 'Contact us', description: 'Contact Gondo Motors in Dar es Salaam — offices, phone, email and sales team.', page: 'contact', body };
+  return { path: 'contact.html', title: 'Contact Gondo Motors in Dar es Salaam', description: 'Call, WhatsApp, email or visit Gondo Motors in Dar es Salaam. Office addresses, phone numbers and our sales team.', page: 'contact', body };
 }
 
 export function localPage({ site, cars = [] }) {
@@ -85,7 +86,7 @@ export function localPage({ site, cars = [] }) {
     : `<div class="empty"><i class="fa-solid fa-tags"></i><h3>No local vehicles right now</h3><p>Our local stock changes often. Browse the cars we can import for you, or tell us what you need and we’ll find it.</p>
   <p style="margin-top:20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><a class="btn btn-primary" href="cars.html">Browse all vehicles</a><a class="btn btn-outline" href="contact.html">Ask us to find your car</a></p></div>`}
 </div></section>`;
-  return { path: 'local-vehicles.html', title: 'Local vehicles', description: 'Vehicles already in Tanzania from Gondo Motors — view and collect without waiting for shipping.', page: 'local', body };
+  return { path: 'local-vehicles.html', title: 'Cars in stock in Tanzania', description: 'Vehicles already in Tanzania from Gondo Motors — view and collect without waiting for shipping.', page: 'local', body };
 }
 
 export function authPage(kind) {
@@ -107,7 +108,7 @@ export function authPage(kind) {
   <button class="btn btn-primary btn-lg" type="submit" data-busy="${login ? 'Signing in…' : 'Creating account…'}">${login ? 'Log in' : 'Sign up'}</button>
   <p class="foot">${login ? 'New here? <a href="signup.html">Create an account</a>' : 'Already registered? <a href="login.html">Log in</a>'}</p>
 </form></div>`;
-  return { path: `${kind}.html`, title: login ? 'Log in' : 'Sign up', description: login ? 'Log in to your Gondo Motors account.' : 'Register with Gondo Motors to buy cars and post local vehicles.', page: kind, body };
+  return { path: `${kind}.html`, title: login ? 'Log in' : 'Sign up', description: login ? 'Log in to your Gondo Motors account.' : 'Register with Gondo Motors to buy cars and post local vehicles.', page: kind, noindex: true, body };
 }
 
 // Served for any missing address at any depth (/x, /car/x, ...), so every link here is absolute.
